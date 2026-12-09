@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard - MCQ Test</title>
+  <!-- SheetJS Library for Real Excel (.xlsx) Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #1e293b;
+      --accent: #2563eb;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: #0f172a; }
+    header { background: var(--primary); color: #fff; padding: 15px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .container { max-width: 1200px; width: 95%; margin: 24px auto; }
+    .card { background: var(--card); border-radius: 12px; padding: 22px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid var(--border); margin-bottom: 20px; }
+    .hidden { display: none !important; }
+    .login-box { max-width: 400px; margin: 60px auto; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; }
+    input { width: 100%; padding: 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; }
+    .btn { background: var(--accent); color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .btn-excel { background: var(--success); }
+    .btn-danger { background: #dc2626; }
+    
+    /* Stats & Top Bar */
+    .top-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 24px; }
+    .s-card { background: #fff; padding: 18px; border-radius: 10px; border: 1px solid var(--border); }
+    .s-card h3 { font-size: 1.8rem; color: var(--accent); }
+    .s-card p { color: #64748b; font-size: 0.9rem; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 700; color: #334155; }
+    .status-pill { padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+    .status-done { background: #dcfce7; color: var(--success); }
+    .status-live { background: #fef3c7; color: var(--warning); }
+    .rank-badge { background: #fef08a; color: #854d0e; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h2>Admin Control Panel</h2>
+  <div>
+    <a href="index.html" style="color: #cbd5e1; margin-right: 15px; text-decoration: none;">Student Portal</a>
+    <button id="logout-btn" class="btn btn-danger hidden" onclick="adminLogout()">Logout</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Admin Login Screen -->
+  <div id="admin-login" class="card login-box">
+    <h2 style="margin-bottom: 16px;">Admin Login</h2>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="admin-user" placeholder="admin" />
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="admin-pass" placeholder="••••••" />
+    </div>
+    <button class="btn" style="width: 100%;" onclick="adminLogin()">Login to Dashboard</button>
+  </div>
+
+  <!-- Admin Dashboard -->
+  <div id="admin-dashboard" class="hidden">
+    <div class="top-actions">
+      <h2>Live Test Monitoring & Results</h2>
+      <div style="display: flex; gap: 10px;">
+        <button class="btn btn-excel" onclick="downloadExcel()">Download Excel (.xlsx)</button>
+        <button class="btn btn-danger" onclick="clearAllRecords()">Clear All Data</button>
+      </div>
+    </div>
+
+    <div class="summary-cards">
+      <div class="s-card"><h3 id="count-total">0</h3><p>Total Joined Students</p></div>
+      <div class="s-card"><h3 id="count-submitted" style="color: #16a34a;">0</h3><p>Submitted Students</p></div>
+      <div class="s-card"><h3 id="count-active" style="color: #d97706;">0</h3><p>Currently Giving Test</p></div>
+    </div>
+
+    <!-- Top 10 Students Leaderboard -->
+    <div class="card">
+      <h3 style="margin-bottom: 14px; color: #1e293b;">Top 10 Students Leaderboard (Highest Score & Fastest Time)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Student Name</th>
+              <th>Roll Number</th>
+              <th>Right / Total</th>
+              <th>Attempted</th>
+              <th>Time Taken</th>
+            </tr>
+          </thead>
+          <tbody id="top10-body">
+            <tr><td colspan="6" style="text-align:center; color:#64748b;">Abhi kisi student ne submit nahi kiya hai.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- All Students Full Record -->
+    <div class="card">
+      <h3 style="margin-bottom: 14px; color: #1e293b;">All Students Record (Joined & Submitted)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Roll No</th>
+              <th>Status</th>
+              <th>Attempted Qs</th>
+              <th>Right Qs</th>
+              <th>Wrong Qs</th>
+              <th>Time Taken / Total Time</th>
+              <th>Joined At</th>
+            </tr>
+          </thead>
+          <tbody id="all-students-body">
+            <tr><td colspan="8" style="text-align:center; color:#64748b;">Loading records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import { getDatabase, ref, onValue, remove } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyB4dWQfh0_eONpaeAUbxpBVud9_-rGTzUU",
+    authDomain: "mcqtest-bab58.firebaseapp.com",
+    databaseURL: "https://mcqtest-bab58-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "mcqtest-bab58",
+    storageBucket: "mcqtest-bab58.firebasestorage.app",
+    messagingSenderId: "260988065971",
+    appId: "1:260988065971:web:8669bfd4092b0ffb0df8c6",
+    measurementId: "G-ZHNSF8HGTS"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const ADMIN_USER = "admin";
+  const ADMIN_PASS = "admin123";
+
+  let allStudentsList = [];
+
+  if (sessionStorage.getItem("isAdminLoggedIn") === "true") {
+    showDashboard();
+  }
+
+  window.adminLogin = function() {
+    const u = document.getElementById("admin-user").value.trim();
+    const p = document.getElementById("admin-pass").value.trim();
+
+    if (u === ADMIN_USER && p === ADMIN_PASS) {
+      sessionStorage.setItem("isAdminLoggedIn", "true");
+      showDashboard();
+    } else {
+      alert("Galat Username ya Password!");
+    }
+  };
+
+  window.adminLogout = function() {
+    sessionStorage.removeItem("isAdminLoggedIn");
+    location.reload();
+  };
+
+  function showDashboard() {
+    document.getElementById("admin-login").classList.add("hidden");
+    document.getElementById("admin-dashboard").classList.remove("hidden");
+    document.getElementById("logout-btn").classList.remove("hidden");
+    listenToStudents();
+  }
+
+  function listenToStudents() {
+    const studentsRef = ref(db, 'students');
+    onValue(studentsRef, (snapshot) => {
+      const data = snapshot.val();
+      allStudentsList = data ? Object.values(data) : [];
+      renderTables();
+    });
+  }
+
+  function renderTables() {
+    const total = allStudentsList.length;
+    const submitted = allStudentsList.filter(s => s.status === "Submitted");
+    const active = total - submitted.length;
+
+    document.getElementById("count-total").innerText = total;
+    document.getElementById("count-submitted").innerText = submitted.length;
+    document.getElementById("count-active").innerText = active;
+
+    const sortedTop = [...submitted].sort((a, b) => {
+      if (b.rightQuestions !== a.rightQuestions) {
+        return b.rightQuestions - a.rightQuestions;
+      }
+      return (a.timeTakenSeconds || 999999) - (b.timeTakenSeconds || 999999);
+    }).slice(0, 10);
+
+    const top10Body = document.getElementById("top10-body");
+    if (sortedTop.length === 0) {
+      top10Body.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#64748b;">Abhi kisi student ne submit nahi kiya hai.</td></tr>`;
+    } else {
+      top10Body.innerHTML = sortedTop.map((s, i) => `
+        <tr>
+          <td><span class="rank-badge">#${i + 1}</span></td>
+          <td><strong>${s.name}</strong></td>
+          <td>${s.rollNumber}</td>
+          <td><strong>${s.rightQuestions}</strong> / ${s.totalQuestions}</td>
+          <td>${s.attemptedQuestions}</td>
+          <td>${s.timeTakenFormatted}</td>
+        </tr>
+      `).join("");
+    }
+
+    const allBody = document.getElementById("all-students-body");
+    if (allStudentsList.length === 0) {
+      allBody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#64748b;">Abhi koi student join nahi hua hai.</td></tr>`;
+    } else {
+      allBody.innerHTML = allStudentsList.map(s => {
+        const isDone = s.status === "Submitted";
+        return `
+          <tr>
+            <td><strong>${s.name}</strong></td>
+            <td>${s.rollNumber}</td>
+            <td><span class="status-pill ${isDone ? 'status-done' : 'status-live'}">${s.status}</span></td>
+            <td>${isDone ? s.attemptedQuestions : '-'}</td>
+            <td>${isDone ? s.rightQuestions : '-'}</td>
+            <td>${isDone ? s.wrongQuestions : '-'}</td>
+            <td>${isDone ? `${s.timeTakenFormatted} / ${s.totalAllowedFormatted}` : 'Running...'}</td>
+            <td>${s.loginTime || '-'}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+  }
+
+  window.downloadExcel = function() {
+    if (allStudentsList.length === 0) {
+      alert("Download karne ke liye koi record nahi hai.");
+      return;
+    }
+
+    const excelRows = allStudentsList.map((s, index) => ({
+      "S.No": index + 1,
+      "Student Name": s.name,
+      "Roll Number": s.rollNumber,
+      "Status": s.status,
+      "Total Questions": s.totalQuestions || 0,
+      "Attempted Questions": s.attemptedQuestions ?? 0,
+      "Right Questions": s.rightQuestions ?? 0,
+      "Wrong Questions": s.wrongQuestions ?? 0,
+      "Time Taken": s.timeTakenFormatted || "In Progress",
+      "Total Allowed Time": s.totalAllowedFormatted || "-",
+      "Time Taken (Seconds)": s.timeTakenSeconds ?? "-",
+      "Joined Time": s.loginTime || "-"
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(excelRows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "MCQ_Test_Results");
+    XLSX.writeFile(workbook, `MCQ_Student_Records_${new Date().toISOString().slice(0,10)}.xlsx`);
+  };
+
+  window.clearAllRecords = async function() {
+    if (confirm("Kya aap saare students ka record delete karna chahte hain? Ye wapas nahi aayega.")) {
+      await remove(ref(db, 'students'));
+    }
+  };
+</script>
+</body>
+</html>

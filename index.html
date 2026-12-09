@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online MCQ Examination Portal</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: var(--primary); color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    header h1 { font-size: 1.2rem; }
+    .admin-link { color: #fff; text-decoration: none; font-size: 0.85rem; background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 6px; }
+    .container { max-width: 850px; width: 95%; margin: 25px auto; flex: 1; }
+    .card { background: var(--card); border-radius: 12px; padding: 24px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid var(--border); }
+    .hidden { display: none !important; }
+    
+    /* Login Form */
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.95rem; }
+    input[type="text"] { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; }
+    input[type="text"]:focus { outline: 2px solid var(--primary); border-color: transparent; }
+    .btn { background: var(--primary); color: #fff; border: none; padding: 12px 20px; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .btn:hover { background: var(--primary-dark); }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-outline:hover { background: #eff6ff; }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: #15803d; }
+
+    /* Quiz Top Bar */
+    .quiz-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 15px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    .timer-box { background: #fee2e2; color: var(--danger); font-weight: 700; padding: 8px 14px; border-radius: 8px; font-size: 1.05rem; }
+    .progress-text { font-weight: 600; color: var(--muted); }
+
+    /* Question & Options */
+    .q-title { font-size: 1.15rem; font-weight: 600; margin-bottom: 18px; line-height: 1.5; }
+    .options-list { display: flex; flex-direction: column; gap: 12px; }
+    .option-item { padding: 14px 16px; border: 2px solid var(--border); border-radius: 10px; cursor: pointer; transition: 0.15s; display: flex; align-items: center; gap: 12px; }
+    .option-item:hover { border-color: #93c5fd; background: #f8fafc; }
+    .option-item.selected { border-color: var(--primary); background: #eff6ff; font-weight: 600; }
+    .nav-buttons { display: flex; justify-content: space-between; align-items: center; margin-top: 25px; gap: 10px; }
+
+    /* Question Palette */
+    .palette { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--border); }
+    .p-btn { width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+    .p-btn.answered { background: var(--success); color: #fff; border-color: var(--success); }
+    .p-btn.active { outline: 2px solid var(--primary); }
+
+    /* Result Summary */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 20px 0; }
+    .stat-box { background: #f8fafc; padding: 15px; border-radius: 10px; text-align: center; border: 1px solid var(--border); }
+    .stat-box h3 { font-size: 1.5rem; color: var(--primary); }
+    .stat-box p { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+    .review-card { border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 5px; font-size: 0.8rem; font-weight: 600; margin-bottom: 8px; }
+    .badge-correct { background: #dcfce7; color: var(--success); }
+    .badge-wrong { background: #fee2e2; color: var(--danger); }
+    .badge-skip { background: #f1f5f9; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Online MCQ Test Portal</h1>
+  <a href="admin.html" class="admin-link">Admin Login</a>
+</header>
+
+<div class="container">
+  <!-- 1. Student Entry Screen -->
+  <div id="start-screen" class="card">
+    <h2 style="margin-bottom: 8px;">Student Registration</h2>
+    <p style="color: var(--muted); margin-bottom: 20px; font-size: 0.95rem;">
+      Total Questions: <strong id="info-total-q">0</strong> | Time per Question: <strong>30 Sec</strong> | Total Time: <strong id="info-total-time">0</strong>
+    </p>
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="student-name" placeholder="Apna poora naam likhein" required />
+    </div>
+    <div class="form-group">
+      <label>Roll Number</label>
+      <input type="text" id="student-roll" placeholder="Apna Roll Number likhein" required />
+    </div>
+    <button class="btn" onclick="startQuiz()" style="width: 100%;">Start Quiz</button>
+  </div>
+
+  <!-- 2. Quiz Screen -->
+  <div id="quiz-screen" class="card hidden">
+    <div class="quiz-header">
+      <div>
+        <strong id="display-student"></strong>
+        <div class="progress-text">Question <span id="q-current">1</span> of <span id="q-total">0</span></div>
+      </div>
+      <div class="timer-box">Time Left: <span id="timer">00:00</span></div>
+    </div>
+
+    <div id="question-container">
+      <div class="q-title" id="q-text"></div>
+      <div class="options-list" id="options-box"></div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-outline" id="prev-btn" onclick="prevQuestion()">Previous</button>
+      <button class="btn btn-success" id="submit-btn" onclick="confirmSubmit()">Submit Test</button>
+      <button class="btn" id="next-btn" onclick="nextQuestion()">Next</button>
+    </div>
+
+    <div class="palette" id="question-palette"></div>
+  </div>
+
+  <!-- 3. Result & Answer Key Screen -->
+  <div id="result-screen" class="card hidden">
+    <h2>Test Submitted Successfully!</h2>
+    <p style="color: var(--muted); margin-top: 4px;" id="res-student-info"></p>
+
+    <div class="stats-grid">
+      <div class="stat-box"><h3 id="res-score">0</h3><p>Right Answers</p></div>
+      <div class="stat-box"><h3 id="res-wrong">0</h3><p>Wrong Answers</p></div>
+      <div class="stat-box"><h3 id="res-attempted">0</h3><p>Attempted / Total</p></div>
+      <div class="stat-box"><h3 id="res-time">0s</h3><p>Time Taken</p></div>
+    </div>
+
+    <h3 style="margin: 20px 0 12px;">Detailed Answer Review</h3>
+    <div id="review-list"></div>
+  </div>
+</div>
+
+<script src="questions.js"></script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import { getDatabase, ref, set, update } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyB4dWQfh0_eONpaeAUbxpBVud9_-rGTzUU",
+    authDomain: "mcqtest-bab58.firebaseapp.com",
+    databaseURL: "https://mcqtest-bab58-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "mcqtest-bab58",
+    storageBucket: "mcqtest-bab58.firebasestorage.app",
+    messagingSenderId: "260988065971",
+    appId: "1:260988065971:web:8669bfd4092b0ffb0df8c6",
+    measurementId: "G-ZHNSF8HGTS"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // Quiz State
+  const SECONDS_PER_QUESTION = 30;
+  const totalQuestions = quizQuestions.length;
+  const totalAllowedSeconds = totalQuestions * SECONDS_PER_QUESTION;
+
+  let currentIndex = 0;
+  let userAnswers = new Array(totalQuestions).fill(null);
+  let remainingSeconds = totalAllowedSeconds;
+  let timerInterval = null;
+  let startTimeStamp = null;
+  let studentKey = "";
+  let studentData = {};
+  let isSubmitted = false;
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60).toString().padStart(2, '0');
+    const s = (sec % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  document.getElementById("info-total-q").innerText = totalQuestions;
+  document.getElementById("info-total-time").innerText = formatTime(totalAllowedSeconds);
+
+  window.startQuiz = async function() {
+    const name = document.getElementById("student-name").value.trim();
+    const roll = document.getElementById("student-roll").value.trim();
+
+    if (!name || !roll) {
+      alert("Kripya apna Name aur Roll Number dono bharein.");
+      return;
+    }
+
+    studentKey = `${roll.replace(/[^a-zA-Z0-9]/g, '_')}_${Date.now()}`;
+    startTimeStamp = Date.now();
+    studentData = {
+      name: name,
+      rollNumber: roll,
+      status: "In Progress",
+      loginTime: new Date().toLocaleString('en-IN'),
+      totalQuestions: totalQuestions,
+      totalAllowedSeconds: totalAllowedSeconds
+    };
+
+    try {
+      await set(ref(db, 'students/' + studentKey), studentData);
+    } catch (e) {
+      console.error("Database connection error:", e);
+    }
+
+    document.getElementById("start-screen").classList.add("hidden");
+    document.getElementById("quiz-screen").classList.remove("hidden");
+    document.getElementById("display-student").innerText = `${name} (Roll: ${roll})`;
+    document.getElementById("q-total").innerText = totalQuestions;
+
+    buildPalette();
+    renderQuestion();
+    startTimer();
+  };
+
+  function startTimer() {
+    document.getElementById("timer").innerText = formatTime(remainingSeconds);
+    timerInterval = setInterval(() => {
+      remainingSeconds--;
+      document.getElementById("timer").innerText = formatTime(remainingSeconds);
+
+      if (remainingSeconds <= 0) {
+        clearInterval(timerInterval);
+        alert("Time up! Aapka test automatically submit ho raha hai.");
+        submitQuiz();
+      }
+    }, 1000);
+  }
+
+  function renderQuestion() {
+    const q = quizQuestions[currentIndex];
+    document.getElementById("q-current").innerText = currentIndex + 1;
+    document.getElementById("q-text").innerText = `Q${currentIndex + 1}. ${q.question}`;
+
+    const optionsBox = document.getElementById("options-box");
+    optionsBox.innerHTML = "";
+
+    q.options.forEach((opt, idx) => {
+      const div = document.createElement("div");
+      div.className = "option-item" + (userAnswers[currentIndex] === idx ? " selected" : "");
+      div.innerHTML = `<strong>${String.fromCharCode(65 + idx)}.</strong> <span>${opt}</span>`;
+      div.onclick = () => selectOption(idx);
+      optionsBox.appendChild(div);
+    });
+
+    document.getElementById("prev-btn").disabled = currentIndex === 0;
+    document.getElementById("next-btn").disabled = currentIndex === totalQuestions - 1;
+    updatePalette();
+  }
+
+  function selectOption(optionIdx) {
+    userAnswers[currentIndex] = optionIdx;
+    renderQuestion();
+  }
+
+  window.nextQuestion = function() {
+    if (currentIndex < totalQuestions - 1) {
+      currentIndex++;
+      renderQuestion();
+    }
+  };
+
+  window.prevQuestion = function() {
+    if (currentIndex > 0) {
+      currentIndex--;
+      renderQuestion();
+    }
+  };
+
+  function buildPalette() {
+    const palette = document.getElementById("question-palette");
+    palette.innerHTML = "";
+    for (let i = 0; i < totalQuestions; i++) {
+      const btn = document.createElement("button");
+      btn.className = "p-btn";
+      btn.innerText = i + 1;
+      btn.onclick = () => {
+        currentIndex = i;
+        renderQuestion();
+      };
+      palette.appendChild(btn);
+    }
+  }
+
+  function updatePalette() {
+    const btns = document.querySelectorAll(".p-btn");
+    btns.forEach((btn, idx) => {
+      btn.classList.toggle("answered", userAnswers[idx] !== null);
+      btn.classList.toggle("active", idx === currentIndex);
+    });
+  }
+
+  window.confirmSubmit = function() {
+    const attemptedCount = userAnswers.filter(a => a !== null).length;
+    if (confirm(`Aapne ${totalQuestions} mein se ${attemptedCount} questions attempt kiye hain. Kya aap test submit karna chahte hain?`)) {
+      submitQuiz();
+    }
+  };
+
+  async function submitQuiz() {
+    if (isSubmitted) return;
+    isSubmitted = true;
+    clearInterval(timerInterval);
+
+    const timeTakenSeconds = Math.min(totalAllowedSeconds, Math.max(1, Math.round((Date.now() - startTimeStamp) / 1000)));
+    let rightCount = 0;
+    let wrongCount = 0;
+    let attemptedCount = 0;
+
+    quizQuestions.forEach((q, idx) => {
+      if (userAnswers[idx] !== null) {
+        attemptedCount++;
+        if (userAnswers[idx] === q.answer) {
+          rightCount++;
+        } else {
+          wrongCount++;
+        }
+      }
+    });
+
+    const finalRecord = {
+      status: "Submitted",
+      submitTime: new Date().toLocaleString('en-IN'),
+      attemptedQuestions: attemptedCount,
+      rightQuestions: rightCount,
+      wrongQuestions: wrongCount,
+      totalQuestions: totalQuestions,
+      timeTakenSeconds: timeTakenSeconds,
+      timeTakenFormatted: formatTime(timeTakenSeconds),
+      totalAllowedFormatted: formatTime(totalAllowedSeconds)
+    };
+
+    try {
+      await update(ref(db, 'students/' + studentKey), finalRecord);
+    } catch (e) {
+      console.error("Error saving result:", e);
+    }
+
+    showResultScreen(finalRecord);
+  }
+
+  function showResultScreen(record) {
+    document.getElementById("quiz-screen").classList.add("hidden");
+    document.getElementById("result-screen").classList.remove("hidden");
+
+    document.getElementById("res-student-info").innerText = `Name: ${studentData.name} | Roll No: ${studentData.rollNumber}`;
+    document.getElementById("res-score").innerText = `${record.rightQuestions} / ${totalQuestions}`;
+    document.getElementById("res-wrong").innerText = record.wrongQuestions;
+    document.getElementById("res-attempted").innerText = `${record.attemptedQuestions} / ${totalQuestions}`;
+    document.getElementById("res-time").innerText = `${record.timeTakenFormatted} / ${record.totalAllowedFormatted}`;
+
+    const reviewList = document.getElementById("review-list");
+    reviewList.innerHTML = "";
+
+    quizQuestions.forEach((q, idx) => {
+      const userAns = userAnswers[idx];
+      const isCorrect = userAns === q.answer;
+      const isSkipped = userAns === null;
+
+      let badgeHtml = `<span class="badge badge-skip">Not Attempted</span>`;
+      if (!isSkipped) {
+        badgeHtml = isCorrect
+          ? `<span class="badge badge-correct">Correct</span>`
+          : `<span class="badge badge-wrong">Wrong</span>`;
+      }
+
+      const userText = isSkipped ? "None" : q.options[userAns];
+      const correctText = q.options[q.answer];
+
+      const card = document.createElement("div");
+      card.className = "review-card";
+      card.innerHTML = `
+        ${badgeHtml}
+        <p style="font-weight: 600; margin-bottom: 8px;">Q${idx + 1}. ${q.question}</p>
+        <p style="font-size: 0.92rem; color: ${isCorrect ? '#16a34a' : '#dc2626'};"><strong>Your Answer:</strong> ${userText}</p>
+        <p style="font-size: 0.92rem; color: #16a34a; margin-top: 4px;"><strong>Correct Answer:</strong> ${correctText}</p>
+      `;
+      reviewList.appendChild(card);
+    });
+  }
+</script>
+</body>
+</html>
