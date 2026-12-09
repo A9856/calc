@@ -1,13 +1,8 @@
 const quizQuestions = [
   {
-    id: 1,
-    question: "LibreOffice Calc kya hai?",
-    options: [
-      "Word Processor",
-      "Spreadsheet Software",
-      "Presentation Software",
-      "Database Management System"
-    ],
+   id: 1,
+    question: "LibreOffice Calc mein last column ka naam (address) kya hota hai (16,384 columns ke hisab se)?",
+    options: ["AMJ", "XFD", "ZZZ", "IV"],
     answer: 1
   },
   {
@@ -36,8 +31,9 @@ const quizQuestions = [
   },
   {
     id: 6,
-    question: "LibreOffice Calc mein last column ka naam (address) kya hota hai (16,384 columns ke hisab se)?",
-    options: ["AMJ", "XFD", "ZZZ", "IV"],
+    question: "LibreOffice Calc kya hai?",
+    options: ["Word Processor","Spreadsheet Software","Presentation Software","Database Management System"
+    ],
     answer: 1
   },
   {
@@ -97,13 +93,13 @@ const quizQuestions = [
   {
     id: 16,
     question: "Row aur Column ke intersection (kataan bindu) ko kya kehte hain?",
-    options: ["Table", "Cell", "Sheet", "Range"],
+    options: ["Table", "Cell", "Culomn", "Range"],
     answer: 1
   },
   {
     id: 17,
     question: "LibreOffice Calc mein active cell ka address kahan dikhai deta hai?",
-    options: ["Formula Bar", "Name Box", "Status Bar", "Title Bar"],
+    options: ["Formula Bar", "Name Box", "Status Bar", "Text Box"],
     answer: 1
   },
   {
